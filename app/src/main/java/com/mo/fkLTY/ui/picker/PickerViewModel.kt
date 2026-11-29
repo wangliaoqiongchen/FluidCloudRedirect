@@ -151,6 +151,7 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
         RedirectPrefs.KEY_RULE_PROTOCOL to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_PROTOCOL, true) ?: true),
         RedirectPrefs.KEY_RULE_TEXT_SEARCH to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_TEXT_SEARCH, true) ?: true),
         RedirectPrefs.KEY_RULE_HEYTAP_HTTP to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_HEYTAP_HTTP, true) ?: true),
+        RedirectPrefs.KEY_RULE_NETDISK to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_NETDISK, true) ?: true),
         RedirectPrefs.KEY_RULE_BROWSER_CARD to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_BROWSER_CARD, false) ?: false),
         RedirectPrefs.KEY_VERBOSE_LOG to (prefs?.getBoolean(RedirectPrefs.KEY_VERBOSE_LOG, false) ?: false),
     )

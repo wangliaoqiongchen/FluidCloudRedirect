@@ -20,3 +20,7 @@ app/release.keystore
 
 # 本地重要资料存档(逆向分析文档,不上传)
 重要文件/
+
+# 本地工具产物
+.mimosa/
+desktop.ini

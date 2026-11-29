@@ -89,7 +89,8 @@ class MainHook : XposedModule() {
         }
     }
 
-    /** B 冗余 hook:SchemeData.parseIntent / WebData.parseIntent(签名均为 public (Context) -> TextIntent) */
+    /** B 冗余 hook:各 IData.parseIntent(签名均为 public (Context) -> TextIntent)。
+     *  BaiduCloudData 是 17.32.453 网盘分享卡片(type 14)的包名硬编码点(com.baidu.netdisk)。 */
     private fun installParseIntentHooks(classLoader: ClassLoader) {
         for (name in PARSE_INTENT_CLASSES) {
             try {
@@ -127,6 +128,7 @@ class MainHook : XposedModule() {
         private val PARSE_INTENT_CLASSES = arrayOf(
             "com.oplus.textintent.distribution.bean.SchemeData",
             "com.oplus.textintent.distribution.bean.WebData",
+            "com.oplus.textintent.distribution.bean.BaiduCloudData",
         )
     }
 }

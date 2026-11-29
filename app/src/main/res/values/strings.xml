@@ -35,6 +35,8 @@
     <string name="rule_text_search_subtitle">识别为文字搜索意图的卡片(textType 29)</string>
     <string name="rule_heytap_http_title">OPPO 浏览器网页卡片</string>
     <string name="rule_heytap_http_subtitle">目标被硬编码为 OPPO 浏览器的 http(s) 网页卡片</string>
+    <string name="rule_netdisk_title">网盘分享卡片</string>
+    <string name="rule_netdisk_subtitle">夸克/百度/阿里云盘等分享链接被指定到网盘 App(含系统 App Links 解析)时,改为你选择的浏览器打开</string>
     <string name="rule_browser_card_title">任意浏览器卡片(实验性)</string>
     <string name="rule_browser_card_subtitle">目标是其他浏览器的网页卡片也重定向,可能误伤定向卡片</string>
     <string name="verbose_log_title">详细日志</string>
@@ -49,6 +51,6 @@
 
     <!-- 关于 -->
     <string name="about_title">关于</string>
-    <string name="about_body">复制链接后,流体云会把识别出的网页卡片硬编码到 OPPO 浏览器打开。本模块在卡片执行层把它重定向到你在此选择的浏览器:覆盖 heytapbrowser:// 协议卡片、文字搜索卡片与被硬编码为 OPPO 浏览器的网页卡片;目标通过 LSPosed 远程偏好下发,即时生效,无需重启智慧决策服务。核心挂钩仅限智慧决策服务的 :text_intent 进程。</string>
+    <string name="about_body">复制链接后,流体云会把识别出的网页卡片硬编码到 OPPO 浏览器或网盘 App 打开。本模块在卡片执行层把它重定向到你在此选择的浏览器:覆盖 heytapbrowser:// 协议卡片、文字搜索卡片、被硬编码为 OPPO 浏览器的网页卡片与网盘分享卡片;目标通过 LSPosed 远程偏好下发,即时生效,无需重启智慧决策服务。核心挂钩仅限智慧决策服务的 :text_intent 进程。</string>
     <string name="about_version">%1$s (%2$s)</string>
 </resources>

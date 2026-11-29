@@ -6,11 +6,12 @@ import java.net.URLDecoder
 /**
  * 重定向判定策略,逐行对位旧模块混淆类 a/m.d 的还原实现(01 号文档 §2.4)。
  *
- * 纯 JVM 逻辑(不依赖 android),便于单元测试。四个条件满足其一即返回 Scene:
+ * 纯 JVM 逻辑(不依赖 android),便于单元测试。五个条件满足其一即返回 Scene:
  *  1. heytapbrowser://webpage?url=<真实URL> 协议卡片 → 提取 url 参数(URLDecode);
  *  2. textType == 29 文字搜索卡片(WebData.parseIntent 的产物)→ 不改 URL;
  *  3. packageName == com.heytap.browser 且 dataString 是合法 http(s) → 不改 URL;
- *  4. (实验性)目标包是其他浏览器且 dataString 是合法 http(s) → 不改 URL;
+ *  4. 网盘分享卡片:data 是已知网盘分享域名的 http(s) 链接 → 不改 URL;
+ *  5. (实验性)目标包是其他浏览器且 dataString 是合法 http(s) → 不改 URL;
  * 未命中返回 null → 完全不干预(保留应用胶囊、淘口令等非浏览器卡片行为)。
  */
 object Policy {
@@ -19,6 +20,21 @@ object Policy {
     const val HEYTAP_BROWSER = "com.heytap.browser"
 
     private const val PROTOCOL_PREFIX = "heytapbrowser:"
+
+    /** 已知网盘分享域名(精确 host 或其子域):17.32.453 会把这类链接的卡片硬编码到网盘 App(如夸克网盘) */
+    private val NETDISK_HOSTS = setOf(
+        "pan.quark.cn",                                       // 夸克网盘
+        "pan.baidu.com",                                      // 百度网盘
+        "www.alipan.com", "www.aliyundrive.com",              // 阿里云盘
+        "115.com", "115cdn.com",                              // 115 网盘
+        "123pan.com", "123684.com", "123912.com",             // 123 云盘
+        "pan.xunlei.com",                                     // 迅雷云盘
+        "cloud.189.cn",                                       // 天翼云盘
+        "share.weiyun.com",                                   // 微云
+        "caiyun.139.com",                                     // 移动云盘
+        "lanzou.com", "lanzoui.com", "lanzouq.com",           // 蓝奏云(多域名轮换)
+        "lanzouv.com", "lanzouw.com", "lanpv.com", "lanzn.com",
+    )
 
     /**
      * 命中的场景。extractedUrl 非 null 时引擎会把 intent 改写为 ACTION_VIEW + 该 URL,
@@ -57,13 +73,31 @@ object Policy {
             return Scene("rule3_heytap_http", null)
         }
 
+        // 规则 4(17.32.453 实测):网盘分享链接会被指定到网盘 App——
+        // metis 硬编码 com.baidu.netdisk(BaiduCloudData),其余如夸克网盘是系统 App Links 按域名解析,
+        // 所以按 URL 域名识别,而不是按目标包名识别。
+        if (rules.netdiskShare && data != null && isValidHttpUrl(data) && isNetdiskShareHost(data)) {
+            return Scene("rule4_netdisk_share", null)
+        }
+
         if (rules.anyBrowserCard && data != null && isValidHttpUrl(data) &&
             pkg != null && pkg != HEYTAP_BROWSER && isBrowserPackage(pkg)
         ) {
-            return Scene("rule4_browser_card", null)
+            return Scene("rule5_browser_card", null)
         }
 
         return null
+    }
+
+    /** data 的 host 是否为已知网盘分享域名(精确或其子域) */
+    fun isNetdiskShareHost(data: String): Boolean {
+        val uri = try {
+            URI(data.trim())
+        } catch (_: Exception) {
+            return false
+        }
+        val host = uri.host?.lowercase() ?: return false
+        return NETDISK_HOSTS.any { host == it || host.endsWith(".$it") }
     }
 
     /** heytapbrowser://webpage?url=… → 提取并校验 url 参数 */

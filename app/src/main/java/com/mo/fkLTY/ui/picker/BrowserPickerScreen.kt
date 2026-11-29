@@ -15,6 +15,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
 import androidx.compose.material.icons.outlined.Link
@@ -184,6 +185,7 @@ private val RULE_KEYS = listOf(
     RedirectPrefs.KEY_RULE_PROTOCOL,
     RedirectPrefs.KEY_RULE_TEXT_SEARCH,
     RedirectPrefs.KEY_RULE_HEYTAP_HTTP,
+    RedirectPrefs.KEY_RULE_NETDISK,
     RedirectPrefs.KEY_RULE_BROWSER_CARD,
     RedirectPrefs.KEY_VERBOSE_LOG,
 )
@@ -245,6 +247,14 @@ private fun RuleRowContent(key: String, ui: PickerViewModel.UiState, onToggle: (
             title = stringResource(R.string.rule_heytap_http_title),
             subtitle = stringResource(R.string.rule_heytap_http_subtitle),
             icon = Icons.Outlined.Public,
+            checked = checked,
+            onCheckedChange = { onToggle(key, it) },
+        )
+
+        RedirectPrefs.KEY_RULE_NETDISK -> RuleRow(
+            title = stringResource(R.string.rule_netdisk_title),
+            subtitle = stringResource(R.string.rule_netdisk_subtitle),
+            icon = Icons.Outlined.Cloud,
             checked = checked,
             onCheckedChange = { onToggle(key, it) },
         )

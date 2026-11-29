@@ -34,6 +34,8 @@
     <string name="rule_text_search_subtitle">Cards detected as web search intent (textType 29)</string>
     <string name="rule_heytap_http_title">OPPO browser web cards</string>
     <string name="rule_heytap_http_subtitle">http(s) web cards hardcoded to the OPPO browser</string>
+    <string name="rule_netdisk_title">Netdisk share cards</string>
+    <string name="rule_netdisk_subtitle">Share links of Quark/Baidu/Aliyun Drive etc. assigned to netdisk apps (including system App Links resolution) open in your chosen browser instead</string>
     <string name="rule_browser_card_title">Any browser card (experimental)</string>
     <string name="rule_browser_card_subtitle">Also redirect web cards targeting other browsers; may catch directed cards</string>
     <string name="verbose_log_title">Verbose logging</string>
@@ -48,6 +50,6 @@
 
     <!-- About -->
     <string name="about_title">About</string>
-    <string name="about_body">After you copy a link, the fluid cloud hardcodes detected web cards to the OPPO browser. This module redirects them at the card execution layer to the browser you pick here: heytapbrowser:// protocol cards, text-search cards and web cards hardcoded to the OPPO browser are covered. Your choice is delivered via LSPosed remote preferences and applies instantly — no need to restart the Smart Decision Service. Hooks live only in the :text_intent process.</string>
+    <string name="about_body">After you copy a link, the fluid cloud hardcodes detected web cards to the OPPO browser or netdisk apps. This module redirects them at the card execution layer to the browser you pick here: heytapbrowser:// protocol cards, text-search cards, web cards hardcoded to the OPPO browser and netdisk share cards are covered. Your choice is delivered via LSPosed remote preferences and applies instantly — no need to restart the Smart Decision Service. Hooks live only in the :text_intent process.</string>
     <string name="about_version">%1$s (%2$s)</string>
 </resources>

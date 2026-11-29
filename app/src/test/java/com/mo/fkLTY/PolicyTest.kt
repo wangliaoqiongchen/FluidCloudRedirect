@@ -9,7 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Policy 与旧模块 a/m.d 逐行对位的行为测试(01 号文档 §2.4 三规则)。
+ * Policy 与旧模块 a/m.d 逐行对位的行为测试(01 号文档 §2.4 三规则)+
+ * 新版扩展规则(17.32.453 网盘分享卡片)。
  */
 class PolicyTest {
 
@@ -17,6 +18,7 @@ class PolicyTest {
         protocol = true,
         textSearch = true,
         heytapHttp = true,
+        netdiskShare = true,
         anyBrowserCard = false,
     )
 
@@ -95,33 +97,90 @@ class PolicyTest {
     }
 
     @Test
-    fun `rule4 disabled by default`() {
+    fun `rule4 matches quark share card`() {
+        // 用户实测样例:夸克分享链接被系统解析到夸克网盘,metis 侧硬编码的是百度网盘
+        val scene = evaluate(
+            pkg = "com.baidu.netdisk",
+            data = "https://pan.quark.cn/s/563f986e153d",
+        )
+        assertNull(scene?.extractedUrl)
+        assertEquals("rule4_netdisk_share", scene?.rule)
+    }
+
+    @Test
+    fun `rule4 matches quark card regardless of target package`() {
+        // 夸克网盘也可能是系统 App Links 直接解析,TextIntent 包名可能为空或任意值
+        val scene = evaluate(pkg = null, data = "https://pan.quark.cn/s/563f986e153d")
+        assertEquals("rule4_netdisk_share", scene?.rule)
+        assertEquals("rule4_netdisk_share", evaluate(data = "https://pan.quark.cn/s/abc")?.rule)
+    }
+
+    @Test
+    fun `rule4 matches other netdisk hosts`() {
+        assertEquals("rule4_netdisk_share", evaluate(data = "https://pan.baidu.com/s/1abc")?.rule)
+        assertEquals("rule4_netdisk_share", evaluate(data = "https://www.alipan.com/s/xyz")?.rule)
+        assertEquals("rule4_netdisk_share", evaluate(data = "https://cloud.189.cn/t/abc")?.rule)
+    }
+
+    @Test
+    fun `rule4 matches subdomains of netdisk hosts`() {
+        assertEquals("rule4_netdisk_share", evaluate(data = "https://m.pan.quark.cn/s/abc")?.rule)
+    }
+
+    @Test
+    fun `rule4 does not match lookalike hosts`() {
+        // notpan.quark.cn 不匹配:子域判定要求以 . 分隔完整后缀
+        assertNull(evaluate(data = "https://notpan.quark.cn/s/abc"))
+        // host 必须完全落在网盘域名集合内
+        assertNull(evaluate(data = "https://pan.quark.cn.evil.com/s/abc"))
+    }
+
+    @Test
+    fun `rule4 can be disabled`() {
+        val off4 = on.copy(netdiskShare = false)
+        assertNull(Policy.evaluate("com.baidu.netdisk", null, "https://pan.quark.cn/s/1", off4))
+    }
+
+    @Test
+    fun `rule4 does not fire for non-http`() {
+        assertNull(evaluate(data = "quark://app/share?k=abc"))
+    }
+
+    @Test
+    fun `rule5 disabled by default`() {
         assertNull(evaluate(pkg = "com.microsoft.emmx", data = "https://example.com/page"))
     }
 
     @Test
-    fun `rule4 matches other browser when enabled`() {
-        val on4 = on.copy(anyBrowserCard = true)
+    fun `rule5 matches other browser when enabled`() {
+        val on5 = on.copy(anyBrowserCard = true)
         val scene = Policy.evaluate(
-            "com.microsoft.emmx", null, "https://example.com/page", on4,
+            "com.microsoft.emmx", null, "https://example.com/page", on5,
         ) { pkg -> pkg == "com.microsoft.emmx" }
-        assertEquals("rule4_browser_card", scene?.rule)
+        assertEquals("rule5_browser_card", scene?.rule)
     }
 
     @Test
-    fun `rule4 requires browser callback`() {
-        val on4 = on.copy(anyBrowserCard = true)
+    fun `rule5 requires browser callback`() {
+        val on5 = on.copy(anyBrowserCard = true)
         assertNull(
             Policy.evaluate(
-                "com.some.random.app", null, "https://example.com/page", on4,
+                "com.some.random.app", null, "https://example.com/page", on5,
             ) { false },
         )
     }
 
     @Test
     fun `toggles can disable rules`() {
-        val off = RuleToggles(protocol = false, textSearch = false, heytapHttp = false, anyBrowserCard = false)
-        assertNull(Policy.evaluate("com.heytap.browser", 29, "heytapbrowser://webpage?url=https://example.com", off))
+        val off = RuleToggles(
+            protocol = false, textSearch = false, heytapHttp = false,
+            netdiskShare = false, anyBrowserCard = false,
+        )
+        assertNull(
+            Policy.evaluate(
+                "com.heytap.browser", 29, "heytapbrowser://webpage?url=https://example.com", off,
+            )
+        )
     }
 
     @Test

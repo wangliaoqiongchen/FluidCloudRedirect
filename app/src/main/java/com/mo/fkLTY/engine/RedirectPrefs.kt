@@ -21,7 +21,10 @@ object RedirectPrefs {
     /** 规则 3:OPPO/Heytap 浏览器 + 合法 http(s) 网页卡片,默认开 */
     const val KEY_RULE_HEYTAP_HTTP = "rule_heytap_http"
 
-    /** 规则 4(实验性,默认关):目标是其他浏览器的 VIEW+http(s) 卡片 */
+    /** 规则 4:网盘分享卡片(夸克/百度/阿里云盘等分享域名),默认开 */
+    const val KEY_RULE_NETDISK = "rule_netdisk_share"
+
+    /** 规则 5(实验性,默认关):目标是其他浏览器的 VIEW+http(s) 卡片 */
     const val KEY_RULE_BROWSER_CARD = "rule_browser_card"
 
     /** 详细日志(hook 端 verbose 输出,含监控位) */
@@ -32,6 +35,7 @@ object RedirectPrefs {
         protocol = prefs.getBoolean(KEY_RULE_PROTOCOL, true),
         textSearch = prefs.getBoolean(KEY_RULE_TEXT_SEARCH, true),
         heytapHttp = prefs.getBoolean(KEY_RULE_HEYTAP_HTTP, true),
+        netdiskShare = prefs.getBoolean(KEY_RULE_NETDISK, true),
         anyBrowserCard = prefs.getBoolean(KEY_RULE_BROWSER_CARD, false),
     )
 }
@@ -41,5 +45,6 @@ data class RuleToggles(
     val protocol: Boolean,
     val textSearch: Boolean,
     val heytapHttp: Boolean,
+    val netdiskShare: Boolean,
     val anyBrowserCard: Boolean,
 )
