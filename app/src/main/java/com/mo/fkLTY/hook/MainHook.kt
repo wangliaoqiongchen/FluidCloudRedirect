@@ -74,6 +74,7 @@ class MainHook : XposedModule() {
     private fun installHooks(classLoader: ClassLoader) {
         installInvokeHook(classLoader)
         installParseIntentHooks(classLoader)
+        installActionDataHook(classLoader)
         installMonitorHook(classLoader)
     }
 
@@ -104,6 +105,18 @@ class MainHook : XposedModule() {
         }
     }
 
+    /** B2 出口 hook:ActionData.parse(Context) —— 全部卡片 bean 的总出口(含服务端 appPackage 驱动的卡片) */
+    private fun installActionDataHook(classLoader: ClassLoader) {
+        try {
+            val cls = classLoader.loadClass(CLASS_ACTION_DATA)
+            val method = cls.getDeclaredMethod("parse", Context::class.java)
+            hook(method).setExceptionMode(ExceptionMode.PROTECTIVE).intercept(ActionDataHooker())
+            HookLog.once("installed:actionData", "Hook installed: ActionData.parse(Context)")
+        } catch (t: Throwable) {
+            HookLog.once("fail:actionData", "Cannot hook ActionData.parse: ${t.javaClass.simpleName}: ${t.message}")
+        }
+    }
+
     /** C 监控 hook:ZoomOpenHandler.startByZoom(Context, Intent, Bundle, String),仅记录 */
     private fun installMonitorHook(classLoader: ClassLoader) {
         try {
@@ -124,6 +137,7 @@ class MainHook : XposedModule() {
         const val TARGET_PROCESS_SUFFIX = ":text_intent"
 
         private const val CLASS_TEXT_INTENT = "com.oplus.textintent.distribution.bean.TextIntent"
+        private const val CLASS_ACTION_DATA = "com.oplus.textintent.distribution.bean.ActionData"
         private const val CLASS_ZOOM_HANDLER = "com.oplus.textintent.common.utils.ZoomOpenHandler"
         private val PARSE_INTENT_CLASSES = arrayOf(
             "com.oplus.textintent.distribution.bean.SchemeData",

@@ -51,6 +51,12 @@ object RedirectEngine {
             intent.data = Uri.parse(url)
         }
 
+        // 同步卡片元数据:isInstalled 决定 metis UI 走"打开"还是"去安装面板"(17.32.453 网盘卡片实测);
+        // 清空服务端塞的 appName/appIcon,让 UI 按新包名重新解析名称与图标
+        bean.setInstalled(true)
+        bean.setAppName(null)
+        bean.setAppIcon(null)
+
         HookLog.log(
             "Redirected package=$target, rule=${scene.rule}, via=$source, " +
                 "action=${intent.action}, data=${intent.dataString}"

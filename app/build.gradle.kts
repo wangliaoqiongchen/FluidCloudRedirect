@@ -22,8 +22,8 @@ android {
         applicationId = "com.mo.fkLTY"
         minSdk = 29
         targetSdk = 37
-        versionCode = 14
-        versionName = "1.0.3"
+        versionCode = 15
+        versionName = "1.0.4"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
