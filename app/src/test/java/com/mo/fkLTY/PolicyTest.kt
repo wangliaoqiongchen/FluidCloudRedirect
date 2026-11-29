@@ -97,28 +97,32 @@ class PolicyTest {
     }
 
     @Test
-    fun `rule4 matches quark share card`() {
-        // 用户实测样例:夸克分享链接被服务端指定到夸克网盘,与卡片当前包名无关
+    fun `rule4 unwraps qkcloudlink wrapper scheme`() {
+        // 真机实测:卡片 data 是夸克包装 scheme,真实链接藏在 url 参数(URL 编码)
         val scene = evaluate(
             pkg = "com.quark.clouddrive",
-            data = "https://pan.quark.cn/s/563f986e153d",
+            data = "qkcloudlink://www.uc.cn/d28241335bda4522a538cc12052f89dd?action=open_url" +
+                "&url=https%3a%2f%2fpan.quark.cn%2fs%2f563f986e153d",
         )
-        assertNull(scene?.extractedUrl)
+        assertEquals("https://pan.quark.cn/s/563f986e153d", scene?.extractedUrl)
         assertEquals("rule4_quark_share", scene?.rule)
     }
 
     @Test
-    fun `rule4 matches quark card regardless of target package`() {
-        // 包名可能为空(服务端下发)或任意值
+    fun `rule4 matches direct quark share link`() {
         val scene = evaluate(pkg = null, data = "https://pan.quark.cn/s/563f986e153d")
+        assertEquals("https://pan.quark.cn/s/563f986e153d", scene?.extractedUrl)
         assertEquals("rule4_quark_share", scene?.rule)
-        assertEquals("rule4_quark_share", evaluate(data = "https://pan.quark.cn/s/abc")?.rule)
     }
 
     @Test
-    fun `rule4 matches quark apex domain and subdomains`() {
-        assertEquals("rule4_quark_share", evaluate(data = "https://quark.cn/s/abc")?.rule)
-        assertEquals("rule4_quark_share", evaluate(data = "https://m.pan.quark.cn/s/abc")?.rule)
+    fun `rule4 matches quark apex domain and qkpanso`() {
+        assertEquals("https://quark.cn/s/abc", evaluate(data = "https://quark.cn/s/abc")?.extractedUrl)
+        assertEquals(
+            "https://www.qkpanso.com/s/xyz",
+            evaluate(data = "https://www.qkpanso.com/s/xyz")?.extractedUrl,
+        )
+        assertEquals("https://m.pan.quark.cn/s/abc", evaluate(data = "https://m.pan.quark.cn/s/abc")?.extractedUrl)
     }
 
     @Test

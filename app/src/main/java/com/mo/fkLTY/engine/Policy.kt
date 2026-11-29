@@ -21,8 +21,8 @@ object Policy {
 
     private const val PROTOCOL_PREFIX = "heytapbrowser:"
 
-    /** 夸克分享域名(精确 host 或其子域):规则 4 仅覆盖夸克,不牵扯其他网盘 */
-    private val QUARK_HOSTS = setOf("pan.quark.cn", "quark.cn")
+    /** 夸克分享域名(精确 host 或其子域):规则 4 仅覆盖夸克,不牵扯其他网盘;qkpanso.com 为夸克服务端正则收录的另一分享域 */
+    private val QUARK_HOSTS = setOf("pan.quark.cn", "quark.cn", "qkpanso.com")
 
     /** 规则类别的重定向目标:浏览器类规则用"目标浏览器",夸克规则用独立选择的"夸克应用" */
     enum class TargetKind { BROWSER, NETDISK }
@@ -72,10 +72,13 @@ object Policy {
         }
 
         // 规则 4(17.32.453 实测):夸克分享链接被服务端指定到夸克网盘
-        // (platform.appPackage=com.quark.clouddrive);按 URL 域名识别(仅 pan.quark.cn),
-        // 与目标包名无关;intent data 可能是夸克私有 scheme,由引擎用原始文本回退匹配。
-        if (rules.netdiskShare && data != null && isValidHttpUrl(data) && isQuarkShareHost(data)) {
-            return Scene("rule4_quark_share", null, useFallbackUrl = true, targetKind = TargetKind.NETDISK)
+        // (platform.appPackage=com.quark.clouddrive,卡片 data 为 qkcloudlink:// 包装 scheme,
+        //  真实链接藏在 url 参数里)。按"解包出的真实链接域名"识别(仅夸克域),与包名无关。
+        if (rules.netdiskShare && data != null) {
+            val realUrl = extractQuarkUrl(data)
+            if (realUrl != null) {
+                return Scene("rule4_quark_share", realUrl, targetKind = TargetKind.NETDISK)
+            }
         }
 
         if (rules.anyBrowserCard && data != null && isValidHttpUrl(data) &&
@@ -87,7 +90,34 @@ object Policy {
         return null
     }
 
-    /** data 的 host 是否为夸克分享域名(精确或其子域) */
+    /**
+     * 夸克分享卡片判定 + 真实链接提取:
+     * - data 本身是夸克域 http(s) 链接 → 原样返回;
+     * - data 是任意 scheme 的 URI(如 qkcloudlink://...?action=open_url&url=https%3a%2f%2fpan.quark.cn...)
+     *   → 取 url 参数 URLDecode 后校验,是夸克域链接则返回;
+     * - 都不是 → null(非夸克卡片,不干预)。
+     */
+    fun extractQuarkUrl(data: String): String? {
+        val trimmed = data.trim()
+        if (isValidHttpUrl(trimmed) && isQuarkShareHost(trimmed)) return trimmed
+        val uri = try {
+            URI(trimmed)
+        } catch (_: Exception) {
+            return null
+        }
+        val rawQuery = uri.rawQuery ?: return null
+        val url = rawQuery.split('&').asSequence()
+            .mapNotNull { pair ->
+                val eq = pair.indexOf('=')
+                if (eq < 0) return@mapNotNull null
+                if (decode(pair.substring(0, eq)) != "url") return@mapNotNull null
+                decode(pair.substring(eq + 1))
+            }
+            .firstOrNull() ?: return null
+        return url.takeIf { isValidHttpUrl(it) && isQuarkShareHost(it) }
+    }
+
+    /** host 是否为夸克域名(精确或其子域) */
     fun isQuarkShareHost(data: String): Boolean {
         val uri = try {
             URI(data.trim())
