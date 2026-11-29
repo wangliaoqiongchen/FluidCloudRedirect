@@ -14,9 +14,10 @@ import com.mo.fkLTY.hook.ReflectedTextIntent
 object RedirectEngine {
 
     /**
-     * @param source 调用来源(主 hook "invoke" / 冗余 hook "parseIntent"),用于日志区分
+     * @param source      调用来源(主 hook "invoke" / 冗余 hook "parseIntent"/"actionData.parse"),用于日志区分
+     * @param fallbackUrl 原始识别文本(ActionData.text):intent data 是网盘 App 私有 scheme 时的回退匹配/回填来源
      */
-    fun apply(context: Context, bean: ReflectedTextIntent, source: String) {
+    fun apply(context: Context, bean: ReflectedTextIntent, source: String, fallbackUrl: String? = null) {
         val prefs = HookLog.prefs() ?: run {
             HookLog.once("prefs", "Remote preferences unavailable; redirection disabled")
             return
@@ -32,9 +33,19 @@ object RedirectEngine {
         val intent = bean.intent ?: return
 
         val toggles = RedirectPrefs.toggles(prefs)
-        val scene = Policy.evaluate(pkg, bean.textType, intent.dataString, toggles) { candidate ->
+        var scene = Policy.evaluate(pkg, bean.textType, intent.dataString, toggles) { candidate ->
             BrowserAvailability.isBrowserPackage(context, candidate)
-        } ?: return
+        }
+        // intent data 是 App 私有 scheme(如 quark://)时,用原始识别文本回退匹配
+        var useFallbackData = false
+        if (scene == null && fallbackUrl != null) {
+            scene = Policy.evaluate(pkg, bean.textType, fallbackUrl, toggles) { candidate ->
+                BrowserAvailability.isBrowserPackage(context, candidate)
+            }
+            val dataIsHttp = intent.dataString?.let { Policy.isValidHttpUrl(it) } == true
+            useFallbackData = scene != null && scene.extractedUrl == null && !dataIsHttp
+        }
+        if (scene == null) return
 
         if (!BrowserAvailability.isAvailable(context, target)) {
             HookLog.once("browser:$target", "Selected browser is unavailable: $target (rule=${scene.rule}, via=$source)")
@@ -46,9 +57,13 @@ object RedirectEngine {
         intent.component = null
         intent.selector = null
         intent.setPackage(target)
-        scene.extractedUrl?.let { url ->
+        if (scene.extractedUrl != null) {
             intent.action = Intent.ACTION_VIEW
-            intent.data = Uri.parse(url)
+            intent.data = Uri.parse(scene.extractedUrl)
+        } else if (useFallbackData && fallbackUrl != null) {
+            // 卡片 data 是私有 scheme,浏览器打不开:回填原始 http(s) 链接
+            intent.action = Intent.ACTION_VIEW
+            intent.data = Uri.parse(fallbackUrl.trim())
         }
 
         // 同步卡片元数据:isInstalled 决定 metis UI 走"打开"还是"去安装面板"(17.32.453 网盘卡片实测);

@@ -39,8 +39,10 @@ object Policy {
     /**
      * 命中的场景。extractedUrl 非 null 时引擎会把 intent 改写为 ACTION_VIEW + 该 URL,
      * 为 null 时仅改写目标包名、intent 原样放行。
+     * useFallbackUrl=true 的规则(rule4/rule5)允许引擎在 intent data 非法(如网盘 App 私有 scheme)时,
+     * 用原始文本(ActionData.text)回填 data。
      */
-    data class Scene(val rule: String, val extractedUrl: String?)
+    data class Scene(val rule: String, val extractedUrl: String?, val useFallbackUrl: Boolean = false)
 
     /**
      * @param pkg             TextIntent.packageName(可能为 null)
@@ -74,16 +76,17 @@ object Policy {
         }
 
         // 规则 4(17.32.453 实测):网盘分享链接会被指定到网盘 App——
-        // metis 硬编码 com.baidu.netdisk(BaiduCloudData),其余如夸克网盘是系统 App Links 按域名解析,
-        // 所以按 URL 域名识别,而不是按目标包名识别。
+        // metis 硬编码 com.baidu.netdisk(BaiduCloudData),其余如夸克网盘是服务端
+        // platform.appPackage + 系统 App Links/组件锁定,所以按 URL 域名识别,
+        // 而不是按目标包名识别;intent data 可能是网盘私有 scheme,由引擎用原始文本回退匹配。
         if (rules.netdiskShare && data != null && isValidHttpUrl(data) && isNetdiskShareHost(data)) {
-            return Scene("rule4_netdisk_share", null)
+            return Scene("rule4_netdisk_share", null, useFallbackUrl = true)
         }
 
         if (rules.anyBrowserCard && data != null && isValidHttpUrl(data) &&
             pkg != null && pkg != HEYTAP_BROWSER && isBrowserPackage(pkg)
         ) {
-            return Scene("rule5_browser_card", null)
+            return Scene("rule5_browser_card", null, useFallbackUrl = true)
         }
 
         return null
