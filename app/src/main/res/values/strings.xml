@@ -48,6 +48,8 @@
     <string name="rule_browser_card_subtitle">目标是其他浏览器的网页卡片也重定向,可能误伤定向卡片</string>
     <string name="verbose_log_title">详细日志</string>
     <string name="verbose_log_subtitle">在 LSPosed 日志输出监控位与每次命中详情</string>
+    <string name="display_follow_title">卡片显示跟随选择(实验性)</string>
+    <string name="display_follow_subtitle">卡片图标与文案显示为你选的应用;若卡片出现异常请关闭此项</string>
 
     <!-- 诊断 -->
     <string name="section_diagnostics">诊断</string>

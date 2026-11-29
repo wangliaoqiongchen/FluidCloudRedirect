@@ -52,10 +52,14 @@ class ActionDataHooker : XposedInterface.Hooker {
         return result
     }
 
-    /** 解析前按载荷类型改写显示层(失败不影响原流程) */
+    /** 解析前按载荷类型改写显示层(实验性:受 display_follow 开关控制,默认关 = 与 v1.0.7 一致) */
     private fun rewritePayloadBeforeParse(actionData: Any, context: Context) {
-        val original = readTextField(actionData) ?: return
         val prefs = HookLog.prefs() ?: return
+        if (!prefs.getBoolean(RedirectPrefs.KEY_DISPLAY_FOLLOW, false)) return
+
+        val original = readTextField(actionData) ?: return
+        // 载荷必须是合法 JSON 对象,否则绝不改写(防把坏 JSON 喂给 metis)
+        if (!isValidJsonObject(original)) return
 
         val isQuark = CardPayloadText.looksQuark(original)
         val isBrowser = !isQuark && CardPayloadText.looksBrowser(original)
@@ -77,9 +81,22 @@ class ActionDataHooker : XposedInterface.Hooker {
 
         val iconPath = renderTargetIcon(context, target)
         val mutated = CardPayloadText.rewrite(original, target, label, iconPath) ?: return
+        // 改写结果必须是合法 JSON 对象,否则放弃(宁可显示残留也不破坏卡片)
+        if (!isValidJsonObject(mutated)) {
+            HookLog.verbose("mutated payload is not valid JSON; skipped")
+            return
+        }
         if (writeTextField(actionData, mutated)) {
             HookLog.verbose("card payload rewritten before parse (target=$target, kind=${if (isQuark) "quark" else "browser"})")
         }
+    }
+
+    /** JSON 对象合法性校验(失败返回 false,调用方放弃改写) */
+    private fun isValidJsonObject(s: String): Boolean = try {
+        org.json.JSONObject(s)
+        true
+    } catch (_: Throwable) {
+        false
     }
 
     /** 把目标应用图标渲染为 metis 缓存内的本地 PNG(按目标包名缓存,存在即复用) */
