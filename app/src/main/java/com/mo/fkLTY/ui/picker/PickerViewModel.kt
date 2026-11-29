@@ -10,6 +10,8 @@ import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.mo.fkLTY.R
+import com.mo.fkLTY.engine.BrowserAvailability
+import com.mo.fkLTY.engine.QuarkTargets
 import com.mo.fkLTY.engine.RedirectPrefs
 import com.mo.fkLTY.service.PrefsBridge
 import java.text.Collator
@@ -39,6 +41,8 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
         val browsers: List<BrowserEntry> = emptyList(),
         val loadingBrowsers: Boolean = true,
         val target: String? = null,
+        val netdiskTarget: String? = null,
+        val netdiskApps: List<BrowserEntry> = emptyList(),
         val bound: Boolean = false,
         val metisInScope: Boolean = false,
         val framework: String? = null,
@@ -60,11 +64,17 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
                     } else {
                         current.target
                     }
+                    val remoteNetdiskTarget = if (st.bound && prefs != null) {
+                        prefs.getString(RedirectPrefs.KEY_TARGET_NETDISK, null)?.trim()?.takeIf { it.isNotEmpty() }
+                    } else {
+                        current.netdiskTarget
+                    }
                     current.copy(
                         bound = st.bound,
                         metisInScope = st.metisInScope,
                         framework = st.frameworkLabel,
                         target = remoteTarget,
+                        netdiskTarget = remoteNetdiskTarget,
                         rules = defaultRules(prefs),
                     )
                 }
@@ -72,6 +82,35 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         loadBrowsers()
+        loadNetdiskApps()
+    }
+
+    /** 夸克目标应用(固定两项:夸克 / 夸克网盘),标注安装状态与图标 */
+    private fun loadNetdiskApps() {
+        viewModelScope.launch {
+            val context = getApplication<Application>()
+            val entries = withContext(Dispatchers.IO) {
+                QuarkTargets.ALL.map { app ->
+                    val installed = BrowserAvailability.isAvailable(context, app.pkg)
+                    val info = runCatching {
+                        context.packageManager.getApplicationInfo(app.pkg, 0)
+                    }.getOrNull()
+                    val label = if (info != null) {
+                        runCatching { context.packageManager.getApplicationLabel(info).toString() }
+                            .getOrNull().takeIf { !it.isNullOrEmpty() } ?: app.label
+                    } else {
+                        app.label
+                    }
+                    val icon = info?.let { runCatching { context.packageManager.getApplicationIcon(it) }.getOrNull() }
+                    BrowserEntry(
+                        label = if (installed) label else "$label(${context.getString(R.string.not_installed)})",
+                        pkg = app.pkg,
+                        icon = icon,
+                    )
+                }
+            }
+            _ui.update { it.copy(netdiskApps = entries) }
+        }
     }
 
     /** 浏览器枚举:VIEW(https + BROWSABLE, MATCH_DEFAULT_ONLY)∪ WEB_SEARCH,Collator 本地化排序,按包名去重 */
@@ -101,6 +140,21 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
                 message = pkg?.let {
                     UiMessage(R.string.selection_saved, labelOf(pkg))
                 },
+            )
+        }
+    }
+
+    /** 选择夸克分享卡片的目标应用;null = 不干预、跟随系统 */
+    fun selectNetdisk(pkg: String?) {
+        val ok = PrefsBridge.saveNetdiskTarget(pkg)
+        if (!ok) {
+            _ui.update { it.copy(message = UiMessage(R.string.save_failed)) }
+            return
+        }
+        _ui.update { current ->
+            current.copy(
+                netdiskTarget = pkg,
+                message = pkg?.let { UiMessage(R.string.selection_saved, QuarkTargets.labelOf(pkg)) },
             )
         }
     }

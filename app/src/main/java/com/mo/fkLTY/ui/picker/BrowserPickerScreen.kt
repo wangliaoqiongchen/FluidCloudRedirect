@@ -149,6 +149,39 @@ fun BrowserPickerScreen(viewModel: PickerViewModel = viewModel()) {
                 }
             }
 
+            item(key = "quark-header") {
+                Column {
+                    SectionLabel(stringResource(R.string.quark_list_header))
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        stringResource(R.string.quark_list_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
+            }
+            item(key = "quark-disable") {
+                BrowserRow(
+                    label = stringResource(R.string.quark_disable),
+                    pkg = null,
+                    icon = null,
+                    selected = ui.netdiskTarget == null,
+                    enabled = true,
+                    onClick = { viewModel.selectNetdisk(null) },
+                )
+            }
+            items(ui.netdiskApps, key = { "quark-${it.pkg}" }) { entry ->
+                BrowserRow(
+                    label = entry.label,
+                    pkg = entry.pkg,
+                    icon = entry.icon,
+                    selected = ui.netdiskTarget == entry.pkg,
+                    enabled = true,
+                    onClick = { viewModel.selectNetdisk(entry.pkg) },
+                )
+            }
+
             item(key = "diag-header") {
                 SectionLabel(stringResource(R.string.section_diagnostics))
             }

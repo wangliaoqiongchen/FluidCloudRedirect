@@ -92,11 +92,19 @@ object PrefsBridge {
         )
     }
 
-    /** 写目标浏览器;null = 禁用重定向(沿用旧模块"列表头禁用项"语义) */
+    /** 写目标浏览器;null = 禁用浏览器类重定向(沿用旧模块"列表头禁用项"语义) */
     fun saveTarget(pkg: String?): Boolean {
         val prefs = _state.value.prefs ?: return false
         val editor = prefs.edit()
         if (pkg == null) editor.remove(RedirectPrefs.KEY_TARGET) else editor.putString(RedirectPrefs.KEY_TARGET, pkg)
+        return editor.commit()
+    }
+
+    /** 写夸克分享卡片的目标应用;null = 夸克卡片不干预、跟随系统 */
+    fun saveNetdiskTarget(pkg: String?): Boolean {
+        val prefs = _state.value.prefs ?: return false
+        val editor = prefs.edit()
+        if (pkg == null) editor.remove(RedirectPrefs.KEY_TARGET_NETDISK) else editor.putString(RedirectPrefs.KEY_TARGET_NETDISK, pkg)
         return editor.commit()
     }
 

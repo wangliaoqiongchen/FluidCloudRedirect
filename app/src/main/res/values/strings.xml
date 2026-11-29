@@ -19,6 +19,13 @@
     <string name="change_target">更改</string>
     <string name="target_uninstalled">所选浏览器已被卸载,请重新选择</string>
 
+    <!-- 夸克链接打开方式 -->
+    <string name="quark_list_header">夸克链接打开方式</string>
+    <string name="quark_list_subtitle">仅作用于夸克分享卡片,与上面的浏览器选择互相独立</string>
+    <string name="quark_disable">不指定(跟随系统)</string>
+    <string name="quark_disable_subtitle">夸克分享卡片不干预</string>
+    <string name="not_installed">(未安装)</string>
+
     <!-- 浏览器列表 -->
     <string name="browser_list_header">选择目标浏览器</string>
     <string name="disable_redirect">禁用重定向</string>
@@ -35,8 +42,8 @@
     <string name="rule_text_search_subtitle">识别为文字搜索意图的卡片(textType 29)</string>
     <string name="rule_heytap_http_title">OPPO 浏览器网页卡片</string>
     <string name="rule_heytap_http_subtitle">目标被硬编码为 OPPO 浏览器的 http(s) 网页卡片</string>
-    <string name="rule_netdisk_title">网盘分享卡片</string>
-    <string name="rule_netdisk_subtitle">夸克/百度/阿里云盘等分享链接被指定到网盘 App(含系统 App Links 解析)时,改为你选择的浏览器打开</string>
+    <string name="rule_netdisk_title">夸克分享卡片</string>
+    <string name="rule_netdisk_subtitle">pan.quark.cn 分享链接被指定到夸克网盘时,按下方"夸克链接打开方式"的选择打开</string>
     <string name="rule_browser_card_title">任意浏览器卡片(实验性)</string>
     <string name="rule_browser_card_subtitle">目标是其他浏览器的网页卡片也重定向,可能误伤定向卡片</string>
     <string name="verbose_log_title">详细日志</string>

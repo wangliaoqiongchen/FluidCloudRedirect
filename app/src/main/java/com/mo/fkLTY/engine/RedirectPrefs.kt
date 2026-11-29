@@ -9,8 +9,11 @@ object RedirectPrefs {
     /** 远程偏好组名,与 01 号文档旧模块语义一致 */
     const val GROUP = "redirect_config"
 
-    /** 重定向目标浏览器包名;不存在或空白 = 禁用重定向 */
+    /** 重定向目标浏览器包名;不存在或空白 = 禁用浏览器类重定向(仅规则 1/2/3/5) */
     const val KEY_TARGET = "target_browser_package"
+
+    /** 夸克分享卡片(规则 4)的独立目标应用包名(仅限夸克/夸克网盘);不存在或空白 = 夸克卡片不干预、跟随系统 */
+    const val KEY_TARGET_NETDISK = "target_netdisk_package"
 
     /** 规则 1:heytapbrowser://webpage?url= 协议卡片,默认开 */
     const val KEY_RULE_PROTOCOL = "rule_heytap_protocol"
@@ -21,7 +24,7 @@ object RedirectPrefs {
     /** 规则 3:OPPO/Heytap 浏览器 + 合法 http(s) 网页卡片,默认开 */
     const val KEY_RULE_HEYTAP_HTTP = "rule_heytap_http"
 
-    /** 规则 4:网盘分享卡片(夸克/百度/阿里云盘等分享域名),默认开 */
+    /** 规则 4:夸克分享卡片(pan.quark.cn),默认开 */
     const val KEY_RULE_NETDISK = "rule_netdisk_share"
 
     /** 规则 5(实验性,默认关):目标是其他浏览器的 VIEW+http(s) 卡片 */

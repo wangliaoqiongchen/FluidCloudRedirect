@@ -10,9 +10,9 @@ import java.net.URLDecoder
  *  1. heytapbrowser://webpage?url=<真实URL> 协议卡片 → 提取 url 参数(URLDecode);
  *  2. textType == 29 文字搜索卡片(WebData.parseIntent 的产物)→ 不改 URL;
  *  3. packageName == com.heytap.browser 且 dataString 是合法 http(s) → 不改 URL;
- *  4. 网盘分享卡片:data 是已知网盘分享域名的 http(s) 链接 → 不改 URL;
+ *  4. 夸克分享卡片:data(或原始文本)是 pan.quark.cn 链接 → 不改 URL;
  *  5. (实验性)目标包是其他浏览器且 dataString 是合法 http(s) → 不改 URL;
- * 未命中返回 null → 完全不干预(保留应用胶囊、淘口令等非浏览器卡片行为)。
+ * 未命中返回 null → 完全不干预(保留应用胶囊、淘口令、其他网盘等非目标卡片行为)。
  */
 object Policy {
 
@@ -21,35 +21,31 @@ object Policy {
 
     private const val PROTOCOL_PREFIX = "heytapbrowser:"
 
-    /** 已知网盘分享域名(精确 host 或其子域):17.32.453 会把这类链接的卡片硬编码到网盘 App(如夸克网盘) */
-    private val NETDISK_HOSTS = setOf(
-        "pan.quark.cn",                                       // 夸克网盘
-        "pan.baidu.com",                                      // 百度网盘
-        "www.alipan.com", "www.aliyundrive.com",              // 阿里云盘
-        "115.com", "115cdn.com",                              // 115 网盘
-        "123pan.com", "123684.com", "123912.com",             // 123 云盘
-        "pan.xunlei.com",                                     // 迅雷云盘
-        "cloud.189.cn",                                       // 天翼云盘
-        "share.weiyun.com",                                   // 微云
-        "caiyun.139.com",                                     // 移动云盘
-        "lanzou.com", "lanzoui.com", "lanzouq.com",           // 蓝奏云(多域名轮换)
-        "lanzouv.com", "lanzouw.com", "lanpv.com", "lanzn.com",
-    )
+    /** 夸克分享域名(精确 host 或其子域):规则 4 仅覆盖夸克,不牵扯其他网盘 */
+    private val QUARK_HOSTS = setOf("pan.quark.cn", "quark.cn")
+
+    /** 规则类别的重定向目标:浏览器类规则用"目标浏览器",夸克规则用独立选择的"夸克应用" */
+    enum class TargetKind { BROWSER, NETDISK }
 
     /**
      * 命中的场景。extractedUrl 非 null 时引擎会把 intent 改写为 ACTION_VIEW + 该 URL,
      * 为 null 时仅改写目标包名、intent 原样放行。
-     * useFallbackUrl=true 的规则(rule4/rule5)允许引擎在 intent data 非法(如网盘 App 私有 scheme)时,
+     * useFallbackUrl=true 的规则(rule4/rule5)允许引擎在 intent data 非法(如夸克 App 私有 scheme)时,
      * 用原始文本(ActionData.text)回填 data。
      */
-    data class Scene(val rule: String, val extractedUrl: String?, val useFallbackUrl: Boolean = false)
+    data class Scene(
+        val rule: String,
+        val extractedUrl: String?,
+        val useFallbackUrl: Boolean = false,
+        val targetKind: TargetKind = TargetKind.BROWSER,
+    )
 
     /**
      * @param pkg             TextIntent.packageName(可能为 null)
      * @param textType        TextIntent.textType(可能为 null)
      * @param dataString      intent.dataString(可能为 null)
      * @param rules           规则开关
-     * @param isBrowserPackage 规则 4 的"目标包是否为本机浏览器"回调,由引擎注入 PackageManager 查询
+     * @param isBrowserPackage 规则 5 的"目标包是否为本机浏览器"回调,由引擎注入 PackageManager 查询
      */
     fun evaluate(
         pkg: String?,
@@ -75,12 +71,11 @@ object Policy {
             return Scene("rule3_heytap_http", null)
         }
 
-        // 规则 4(17.32.453 实测):网盘分享链接会被指定到网盘 App——
-        // metis 硬编码 com.baidu.netdisk(BaiduCloudData),其余如夸克网盘是服务端
-        // platform.appPackage + 系统 App Links/组件锁定,所以按 URL 域名识别,
-        // 而不是按目标包名识别;intent data 可能是网盘私有 scheme,由引擎用原始文本回退匹配。
-        if (rules.netdiskShare && data != null && isValidHttpUrl(data) && isNetdiskShareHost(data)) {
-            return Scene("rule4_netdisk_share", null, useFallbackUrl = true)
+        // 规则 4(17.32.453 实测):夸克分享链接被服务端指定到夸克网盘
+        // (platform.appPackage=com.quark.clouddrive);按 URL 域名识别(仅 pan.quark.cn),
+        // 与目标包名无关;intent data 可能是夸克私有 scheme,由引擎用原始文本回退匹配。
+        if (rules.netdiskShare && data != null && isValidHttpUrl(data) && isQuarkShareHost(data)) {
+            return Scene("rule4_quark_share", null, useFallbackUrl = true, targetKind = TargetKind.NETDISK)
         }
 
         if (rules.anyBrowserCard && data != null && isValidHttpUrl(data) &&
@@ -92,15 +87,15 @@ object Policy {
         return null
     }
 
-    /** data 的 host 是否为已知网盘分享域名(精确或其子域) */
-    fun isNetdiskShareHost(data: String): Boolean {
+    /** data 的 host 是否为夸克分享域名(精确或其子域) */
+    fun isQuarkShareHost(data: String): Boolean {
         val uri = try {
             URI(data.trim())
         } catch (_: Exception) {
             return false
         }
         val host = uri.host?.lowercase() ?: return false
-        return NETDISK_HOSTS.any { host == it || host.endsWith(".$it") }
+        return QUARK_HOSTS.any { host == it || host.endsWith(".$it") }
     }
 
     /** heytapbrowser://webpage?url=… → 提取并校验 url 参数 */

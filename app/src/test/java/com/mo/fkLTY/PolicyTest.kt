@@ -98,41 +98,42 @@ class PolicyTest {
 
     @Test
     fun `rule4 matches quark share card`() {
-        // 用户实测样例:夸克分享链接被系统解析到夸克网盘,metis 侧硬编码的是百度网盘
+        // 用户实测样例:夸克分享链接被服务端指定到夸克网盘,与卡片当前包名无关
         val scene = evaluate(
-            pkg = "com.baidu.netdisk",
+            pkg = "com.quark.clouddrive",
             data = "https://pan.quark.cn/s/563f986e153d",
         )
         assertNull(scene?.extractedUrl)
-        assertEquals("rule4_netdisk_share", scene?.rule)
+        assertEquals("rule4_quark_share", scene?.rule)
     }
 
     @Test
     fun `rule4 matches quark card regardless of target package`() {
-        // 夸克网盘也可能是系统 App Links 直接解析,TextIntent 包名可能为空或任意值
+        // 包名可能为空(服务端下发)或任意值
         val scene = evaluate(pkg = null, data = "https://pan.quark.cn/s/563f986e153d")
-        assertEquals("rule4_netdisk_share", scene?.rule)
-        assertEquals("rule4_netdisk_share", evaluate(data = "https://pan.quark.cn/s/abc")?.rule)
+        assertEquals("rule4_quark_share", scene?.rule)
+        assertEquals("rule4_quark_share", evaluate(data = "https://pan.quark.cn/s/abc")?.rule)
     }
 
     @Test
-    fun `rule4 matches other netdisk hosts`() {
-        assertEquals("rule4_netdisk_share", evaluate(data = "https://pan.baidu.com/s/1abc")?.rule)
-        assertEquals("rule4_netdisk_share", evaluate(data = "https://www.alipan.com/s/xyz")?.rule)
-        assertEquals("rule4_netdisk_share", evaluate(data = "https://cloud.189.cn/t/abc")?.rule)
+    fun `rule4 matches quark apex domain and subdomains`() {
+        assertEquals("rule4_quark_share", evaluate(data = "https://quark.cn/s/abc")?.rule)
+        assertEquals("rule4_quark_share", evaluate(data = "https://m.pan.quark.cn/s/abc")?.rule)
     }
 
     @Test
-    fun `rule4 matches subdomains of netdisk hosts`() {
-        assertEquals("rule4_netdisk_share", evaluate(data = "https://m.pan.quark.cn/s/abc")?.rule)
+    fun `rule4 ignores other netdisk hosts`() {
+        // 仅限夸克,不牵扯其他网盘
+        assertNull(evaluate(pkg = "com.baidu.netdisk", data = "https://pan.baidu.com/s/1abc"))
+        assertNull(evaluate(data = "https://www.alipan.com/s/xyz"))
+        assertNull(evaluate(data = "https://cloud.189.cn/t/abc"))
     }
 
     @Test
     fun `rule4 does not match lookalike hosts`() {
-        // notpan.quark.cn 不匹配:子域判定要求以 . 分隔完整后缀
-        assertNull(evaluate(data = "https://notpan.quark.cn/s/abc"))
-        // host 必须完全落在网盘域名集合内
+        // host 必须完全落在夸克域名集合内;quark.cn 顶域的任意子域均视为夸克链接
         assertNull(evaluate(data = "https://pan.quark.cn.evil.com/s/abc"))
+        assertNull(evaluate(data = "https://example.com/s/abc"))
     }
 
     @Test

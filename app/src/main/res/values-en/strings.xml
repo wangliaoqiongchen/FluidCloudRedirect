@@ -18,6 +18,13 @@
     <string name="change_target">Change</string>
     <string name="target_uninstalled">The selected browser was uninstalled, please pick again</string>
 
+    <!-- Quark links -->
+    <string name="quark_list_header">Quark links open with</string>
+    <string name="quark_list_subtitle">Only applies to Quark share cards, independent of the browser choice above</string>
+    <string name="quark_disable">None (follow system)</string>
+    <string name="quark_disable_subtitle">Leave Quark share cards untouched</string>
+    <string name="not_installed">(not installed)</string>
+
     <!-- Browser list -->
     <string name="browser_list_header">Choose target browser</string>
     <string name="disable_redirect">Disable redirect</string>
@@ -34,8 +41,8 @@
     <string name="rule_text_search_subtitle">Cards detected as web search intent (textType 29)</string>
     <string name="rule_heytap_http_title">OPPO browser web cards</string>
     <string name="rule_heytap_http_subtitle">http(s) web cards hardcoded to the OPPO browser</string>
-    <string name="rule_netdisk_title">Netdisk share cards</string>
-    <string name="rule_netdisk_subtitle">Share links of Quark/Baidu/Aliyun Drive etc. assigned to netdisk apps (including system App Links resolution) open in your chosen browser instead</string>
+    <string name="rule_netdisk_title">Quark share cards</string>
+    <string name="rule_netdisk_subtitle">pan.quark.cn share links assigned to Quark Netdisk open via the "Quark links" choice below</string>
     <string name="rule_browser_card_title">Any browser card (experimental)</string>
     <string name="rule_browser_card_subtitle">Also redirect web cards targeting other browsers; may catch directed cards</string>
     <string name="verbose_log_title">Verbose logging</string>
