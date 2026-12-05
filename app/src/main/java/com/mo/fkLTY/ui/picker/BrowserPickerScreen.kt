@@ -18,7 +18,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.Extension
-import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PowerSettingsNew
 import androidx.compose.material.icons.outlined.Public
@@ -222,7 +221,6 @@ private val RULE_KEYS = listOf(
     RedirectPrefs.KEY_RULE_NETDISK,
     RedirectPrefs.KEY_RULE_BROWSER_CARD,
     RedirectPrefs.KEY_VERBOSE_LOG,
-    RedirectPrefs.KEY_DISPLAY_FOLLOW,
 )
 
 @Composable
@@ -306,14 +304,6 @@ private fun RuleRowContent(key: String, ui: PickerViewModel.UiState, onToggle: (
             title = stringResource(R.string.verbose_log_title),
             subtitle = stringResource(R.string.verbose_log_subtitle),
             icon = Icons.Outlined.Terminal,
-            checked = checked,
-            onCheckedChange = { onToggle(key, it) },
-        )
-
-        RedirectPrefs.KEY_DISPLAY_FOLLOW -> RuleRow(
-            title = stringResource(R.string.display_follow_title),
-            subtitle = stringResource(R.string.display_follow_subtitle),
-            icon = Icons.Outlined.Face,
             checked = checked,
             onCheckedChange = { onToggle(key, it) },
         )

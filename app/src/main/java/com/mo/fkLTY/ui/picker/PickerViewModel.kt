@@ -208,7 +208,6 @@ class PickerViewModel(app: Application) : AndroidViewModel(app) {
         RedirectPrefs.KEY_RULE_NETDISK to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_NETDISK, true) ?: true),
         RedirectPrefs.KEY_RULE_BROWSER_CARD to (prefs?.getBoolean(RedirectPrefs.KEY_RULE_BROWSER_CARD, false) ?: false),
         RedirectPrefs.KEY_VERBOSE_LOG to (prefs?.getBoolean(RedirectPrefs.KEY_VERBOSE_LOG, false) ?: false),
-        RedirectPrefs.KEY_DISPLAY_FOLLOW to (prefs?.getBoolean(RedirectPrefs.KEY_DISPLAY_FOLLOW, false) ?: false),
     )
 
     private fun queryBrowsers(): List<BrowserEntry> {

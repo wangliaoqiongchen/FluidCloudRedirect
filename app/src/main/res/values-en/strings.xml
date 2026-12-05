@@ -47,8 +47,6 @@
     <string name="rule_browser_card_subtitle">Also redirect web cards targeting other browsers; may catch directed cards</string>
     <string name="verbose_log_title">Verbose logging</string>
     <string name="verbose_log_subtitle">Log monitor hook and every redirect hit to the LSPosed log</string>
-    <string name="display_follow_title">Card display follows choice (experimental)</string>
-    <string name="display_follow_subtitle">Card icon and copy show the app you picked; turn off if cards misbehave</string>
 
     <!-- Diagnostics -->
     <string name="section_diagnostics">Diagnostics</string>

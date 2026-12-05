@@ -33,9 +33,6 @@ object RedirectPrefs {
     /** 详细日志(hook 端 verbose 输出,含监控位) */
     const val KEY_VERBOSE_LOG = "verbose_log"
 
-    /** 显示层跟随(实验性,默认关):解析前改写卡片载荷,图标/文案跟随所选应用;关闭 = v1.0.7 行为 */
-    const val KEY_DISPLAY_FOLLOW = "display_follow"
-
     /** 规则开关集;设置页与 hook 端共用同一组键与默认值 */
     fun toggles(prefs: SharedPreferences): RuleToggles = RuleToggles(
         protocol = prefs.getBoolean(KEY_RULE_PROTOCOL, true),
